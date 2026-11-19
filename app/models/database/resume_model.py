@@ -1,0 +1,44 @@
+import uuid
+
+from sqlalchemy import Column, String, Text
+from sqlalchemy import DateTime, ForeignKey, Uuid
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+
+from app.database import Base
+
+
+class Resume(Base):
+
+    __tablename__ = "resumes"
+
+    id = Column(
+        Uuid,
+        primary_key=True,
+        default=uuid.uuid4
+    )
+
+    candidate_id = Column(
+        Uuid,
+        ForeignKey("candidates.id"),
+        nullable=False
+    )
+
+    file_url = Column(Text, nullable=False)
+
+    extracted_text = Column(Text)
+
+    extraction_status = Column(
+        String(50),
+        default="pending"
+    )
+
+    uploaded_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    candidate = relationship(
+        "Candidate",
+        back_populates="resumes"
+    )
