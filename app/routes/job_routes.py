@@ -12,6 +12,8 @@ from app.models.api.job_model import (
 )
 
 from app.services import job_service
+from app.util.functions import get_current_user
+from app.models.database.user_model import User
 
 
 router = APIRouter(
@@ -28,14 +30,14 @@ router = APIRouter(
 )
 def create_job(
     job_data: JobCreateRequest,
-    user_id: UUID = Header(alias="X-User-ID"),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
 
     return job_service.create_job(
         db,
         job_data,
-        user_id
+        user.id
     )
 
 
@@ -47,13 +49,16 @@ def create_job(
 def get_jobs(
     skip: int = 0,
     limit: int = 20,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
     return job_service.get_all_jobs(
         db,
+        current_user.id,
         skip,
-        limit
+        limit,
+        
     )
 
 
@@ -64,12 +69,14 @@ def get_jobs(
 )
 def get_job(
     job_id: UUID,
-    db: Session = Depends(get_db)
-):
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 
+):
     return job_service.get_job_by_id(
         db,
-        job_id
+        job_id,
+        current_user.id
     )
 
 
@@ -81,13 +88,16 @@ def get_job(
 def update_job(
     job_id: UUID,
     job_data: JobUpdateRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+
 ):
 
     return job_service.update_job(
         db,
         job_id,
-        job_data
+        job_data,
+        current_user.id
     )
 
 
@@ -98,10 +108,13 @@ def update_job(
 )
 def close_job(
     job_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+
 ):
 
     return job_service.close_job(
         db,
-        job_id
+        job_id,
+        current_user.id
     )

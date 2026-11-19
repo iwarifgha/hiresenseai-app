@@ -4,6 +4,7 @@ from sqlalchemy import text
 from app.models import database
 from app.routes.candidate_routes import router as candidate_router
 from app.routes.job_routes import router as job_router
+from app.routes.auth_routes import router as auth_router
  
 
 def create_tables():
@@ -20,6 +21,7 @@ app = FastAPI(
  
 app.include_router(candidate_router)
 app.include_router(job_router)
+app.include_router(auth_router)
 
 
 @app.get("/")

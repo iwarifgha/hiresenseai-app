@@ -1,104 +1,54 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+
 from uuid import UUID
 
 from app.database import get_db
 
-from app.models.database import Candidate
-
 from app.models.api.candidate_model import CandidateRequest, CandidateResponse
- 
 
+from app.services import candidate_service
+from app.util.functions import get_current_user
+from app.models.database.user_model import User
 
-router = APIRouter(
-    prefix="/api/v1/candidates",
-    tags=["Candidates"]
-)
+router = APIRouter(prefix="/api/v1/candidates", tags=["Candidates"])
 
 
 # CREATE CANDIDATE
-@router.post(
-    "/",
-    response_model=CandidateResponse,
-    status_code=201
-)
+@router.post("/", response_model=CandidateResponse, status_code=201)
 def create_candidate(
     candidate_data: CandidateRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-
-    candidate = Candidate(
-        **candidate_data.model_dump()
-    )
-
-    db.add(candidate)
-
-    db.commit()
-
-    db.refresh(candidate)
-
-    return candidate
+    return candidate_service.create_candidate(db, candidate_data, current_user.id)
 
 
 # GET ALL CANDIDATES
-@router.get(
-    "/",
-    response_model=list[CandidateResponse]
-)
+@router.get("/", response_model=list[CandidateResponse])
 def get_candidates(
     skip: int = 0,
     limit: int = 20,
     q: str | None = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
 
-    limit = min(max(limit, 1), 100)
-    skip = max(skip, 0)
-
-    query = db.query(Candidate)
-
-    if q:
-
-        search_term = f"%{q}%"
-
-        query = query.filter(
-            or_(
-                Candidate.full_name.ilike(search_term),
-                Candidate.email.ilike(search_term)
-            )
-        )
-
-    candidates = (
-        query
-        .order_by(Candidate.created_at.desc())
-        .offset(skip)
-        .limit(limit)
-        .all()
+    return candidate_service.search_candidates(
+        db,
+        user.id,
+        skip,
+        limit,
+        q,
     )
-
-    return candidates
 
 
 # GET SINGLE CANDIDATE
-@router.get(
-    "/{candidate_id}",
-    response_model=CandidateResponse
-)
+@router.get("/{candidate_id}", response_model=CandidateResponse)
 def get_candidate(
     candidate_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
 
-    candidate = db.query(Candidate).filter(
-        Candidate.id == candidate_id
-    ).first()
-
-    if not candidate:
-
-        raise HTTPException(
-            status_code=404,
-            detail="Candidate not found"
-        )
-
-    return candidate
+    return candidate_service.get_candidate_by_id(db, candidate_id, current_user.id)
