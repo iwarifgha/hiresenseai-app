@@ -1,20 +1,20 @@
 from fastapi import FastAPI
 from app.database import Base, engine
 from sqlalchemy import text
-from app.models import database
+# from app.models import database
 from app.routes.candidate_routes import router as candidate_router
 from app.routes.job_routes import router as job_router
 from app.routes.auth_routes import router as auth_router
  
 
-def create_tables():
-    Base.metadata.create_all(bind=engine)
+# def create_tables():
+#     Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="HireSense AI",
     description="AI-powered recruitment assistant",
     version="1.0.0",
-    on_startup=[create_tables]
+    # on_startup=[create_tables]
     # lifespan=lifespan
 )
 
