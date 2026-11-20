@@ -23,6 +23,9 @@ class Resume(Base):
         ForeignKey("candidates.id"),
         nullable=False
     )
+    
+    cloudinary_public_id = Column(String, nullable=False, unique=True)
+
 
     file_url = Column(Text, nullable=False)
 
