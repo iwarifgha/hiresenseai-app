@@ -12,36 +12,25 @@ class Resume(Base):
 
     __tablename__ = "resumes"
 
-    id = Column(
-        Uuid,
-        primary_key=True,
-        default=uuid.uuid4
-    )
+    id = Column(Uuid, primary_key=True, default=uuid.uuid4)
 
-    candidate_id = Column(
-        Uuid,
-        ForeignKey("candidates.id"),
-        nullable=False
-    )
-    
+    candidate_id = Column(Uuid, ForeignKey("candidates.id"), nullable=False)
+
     cloudinary_public_id = Column(String, nullable=False, unique=True)
-
 
     file_url = Column(Text, nullable=False)
 
     extracted_text = Column(Text)
 
-    extraction_status = Column(
-        String(50),
-        default="pending"
+    extraction_status = Column(String(50), default="pending")
+
+    ai_extraction_status = Column(
+        String,
+        default="pending",
+        nullable=False,
+        server_default="pending"
     )
 
-    uploaded_at = Column(
-        DateTime(timezone=True),
-        server_default=func.now()
-    )
+    uploaded_at = Column(DateTime(timezone=True), server_default=func.now())
 
-    candidate = relationship(
-        "Candidate",
-        back_populates="resumes"
-    )
+    candidate = relationship("Candidate", back_populates="resumes")

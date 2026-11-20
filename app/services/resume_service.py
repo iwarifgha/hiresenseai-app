@@ -13,6 +13,7 @@ from app.models.database import Candidate
 from app.models.database import Resume
 # from app.schemas.resume import ResumeResponse
 from app.services.document_service import extract_text
+from app.services.ai_service import extract_candidate_information
 from app.services.image_storage_service import upload_resume, delete_resume
 
 
@@ -111,12 +112,16 @@ def upload_candidate_resume(
         cloudinary_public_id=cloudinary_result["public_id"],
         extracted_text=extracted_text,
         extraction_status="completed",
+        ai_extraction_status="pending",
     )
 
     try:
         db.add(resume)
         db.commit()
         db.refresh(resume)
+        
+        # silently tell gemini to extract
+        ai_extraction(resume=resume, candidate=candidate, db=db)
 
     except Exception:
         db.rollback()
@@ -133,3 +138,57 @@ def upload_candidate_resume(
         )
 
     return resume
+
+
+def ai_extraction(resume: Resume, candidate: Candidate, db: Session,):
+
+    # 8. Ask Gemini to extract candidate information.
+    try:
+        extracted_data = extract_candidate_information(
+            resume.extracted_text
+        )
+
+    except Exception:
+        # Keep the uploaded CV even if the AI service fails.
+        resume.ai_extraction_status = "failed"
+        db.commit()
+        db.refresh(resume)
+        return resume
+
+    # 9. Update only candidate fields that are currently empty.
+    # Recruiter-entered information takes priority.
+
+    if not candidate.email and extracted_data.email:
+        candidate.email = extracted_data.email
+
+    if not candidate.phone and extracted_data.phone:
+        candidate.phone = extracted_data.phone
+
+    if not candidate.summary and extracted_data.professional_summary:
+        candidate.summary = extracted_data.professional_summary
+
+    if candidate.years_of_experience is None:
+        candidate.years_of_experience = (
+            extracted_data.years_of_experience
+        )
+
+    if not candidate.skills and extracted_data.skills:
+        candidate.skills = extracted_data.skills
+
+    if not candidate.education and extracted_data.education:
+        candidate.education = [
+            item.model_dump(exclude_none=True)
+            for item in extracted_data.education
+        ]
+
+    if not candidate.certifications and extracted_data.certifications:
+        candidate.certifications = [
+            item.model_dump(exclude_none=True)
+            for item in extracted_data.certifications
+        ]
+
+    # 10. Mark AI extraction as successful.
+    resume.ai_extraction_status = "completed"
+
+    db.commit()
+    db.refresh(resume)
