@@ -1,13 +1,27 @@
-
 from google import genai
 from google.genai import types
 
 from app.database import settings
 from app.models.api.ai_response_model import CVExtractionResult
 
+from openai import OpenAI, APIStatusError
 
-client = genai.Client(
-    api_key=settings.gemini_api_key
+FREE_MODELS = [
+    "google/gemma-4-26b-a4b-it:free",
+    "meta-llama/llama-3.3-70b-instruct:free",
+    "google/gemma-3-27b-it:free",
+    "google/gemma-4-31b-it:free",
+    "baidu/ernie-5.5-flash-preview:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+]
+
+# client = genai.Client(
+#     api_key=settings.gemini_api_key
+# )
+
+client = OpenAI(
+    base_url="https://openrouter.ai/api/v1",
+    api_key=settings.openrouter_api_key,
 )
 
 
@@ -56,20 +70,39 @@ def extract_candidate_information(
     </CV>
     """
 
-    response = client.models.generate_content(
-        model=settings.gemini_model,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=system_instruction,
-            response_mime_type="application/json",
-            response_schema=CVExtractionResult,
-            temperature=0,
-        ),
-    )
+    response = ask_model(prompt=prompt, system_prompt=system_instruction)
 
-    if not response.text:
+    # client.models.generate_content(
+    #     model=settings.gemini_model,
+    #     contents=prompt,
+    #     config=types.GenerateContentConfig(
+    #         system_instruction=system_instruction,
+    #         response_mime_type="application/json",
+    #         response_schema=CVExtractionResult,
+    #         temperature=0,
+    #     ),
+    # )
+
+    if not response:
         raise ValueError("Gemini returned an empty response.")
 
-    return CVExtractionResult.model_validate_json(
-        response.text
-    )
+    return CVExtractionResult.model_validate_json(response)
+
+
+def ask_model(prompt: str, system_prompt: str) -> str:
+    last_error = None
+    for model in FREE_MODELS:
+        try:
+            r = client.chat.completions.create(
+                model=model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                ],
+            )
+            return r.choices[0].message.content
+        except APIStatusError as e:
+            # 429 = rate limited, 5xx = provider trouble; try the next model
+            last_error = e
+            continue
+    raise last_error

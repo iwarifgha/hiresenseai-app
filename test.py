@@ -32,4 +32,5 @@ result = extract_candidate_information(sample_cv)
 print("\nAI EXTRACTION RESULT")
 print("===================")
 
+
 print(result.model_dump_json(indent=2))
