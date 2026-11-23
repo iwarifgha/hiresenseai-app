@@ -6,7 +6,7 @@ from app.routes.candidate_routes import router as candidate_router
 from app.routes.job_routes import router as job_router
 from app.routes.auth_routes import router as auth_router
 from app.routes.resume_routes import router as resume_router
- 
+from app.routes.application_routes import router as application_router
 
 # def create_tables():
 #     Base.metadata.create_all(bind=engine)
@@ -24,6 +24,7 @@ app.include_router(candidate_router)
 app.include_router(job_router)
 app.include_router(auth_router)
 app.include_router(resume_router)
+app.include_router(application_router)
 
 
 @app.get("/")

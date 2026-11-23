@@ -4,6 +4,7 @@ from sqlalchemy import Column, String, Float
 from sqlalchemy import DateTime, ForeignKey, JSON, Uuid
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
+from sqlalchemy import UniqueConstraint
 
 from app.database import Base
 
@@ -11,6 +12,14 @@ from app.database import Base
 class Application(Base):
 
     __tablename__ = "applications"
+
+    __table_args__ = (
+    UniqueConstraint(
+        "candidate_id",
+        "job_id",
+        name="uq_candidate_job_application",
+    ),
+)
 
     id = Column(
         Uuid,
