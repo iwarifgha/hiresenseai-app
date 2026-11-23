@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -11,19 +10,17 @@ from sqlalchemy.orm import Session
 from app.models.database import User
 from app.models.database import Candidate
 from app.models.database import Resume
+
 # from app.schemas.resume import ResumeResponse
 from app.services.document_service import extract_text
 from app.services.ai_service import extract_candidate_information
 from app.services.image_storage_service import upload_resume, delete_resume
-
-
 
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx"}
 
 
- 
 def upload_candidate_resume(
     candidate_id: UUID,
     file: UploadFile,
@@ -31,10 +28,14 @@ def upload_candidate_resume(
     current_user: User,
 ):
     # 1. Confirm the candidate belongs to this recruiter.
-    candidate = db.query(Candidate).filter(
-        Candidate.id == candidate_id,
-        Candidate.created_by == current_user.id,
-    ).first()
+    candidate = (
+        db.query(Candidate)
+        .filter(
+            Candidate.id == candidate_id,
+            Candidate.created_by == current_user.id,
+        )
+        .first()
+    )
 
     if not candidate:
         raise HTTPException(
@@ -119,9 +120,9 @@ def upload_candidate_resume(
         db.add(resume)
         db.commit()
         db.refresh(resume)
-        
-        # silently tell gemini to extract
-        ai_extraction(resume=resume, candidate=candidate, db=db)
+
+        # silently tell gemini to extract and summarise cv
+        resume = ai_cv_summary(resume=resume, candidate=candidate, db=db)
 
     except Exception:
         db.rollback()
@@ -140,13 +141,11 @@ def upload_candidate_resume(
     return resume
 
 
-def ai_extraction(resume: Resume, candidate: Candidate, db: Session,):
+def ai_cv_summary(resume: Resume, candidate: Candidate, db: Session) -> Resume:
 
     # 8. Ask Gemini to extract candidate information.
     try:
-        extracted_data = extract_candidate_information(
-            resume.extracted_text
-        )
+        extracted_data = extract_candidate_information(resume.extracted_text)
 
     except Exception:
         # Keep the uploaded CV even if the AI service fails.
@@ -168,23 +167,19 @@ def ai_extraction(resume: Resume, candidate: Candidate, db: Session,):
         candidate.summary = extracted_data.professional_summary
 
     if candidate.years_of_experience is None:
-        candidate.years_of_experience = (
-            extracted_data.years_of_experience
-        )
+        candidate.years_of_experience = extracted_data.years_of_experience
 
     if not candidate.skills and extracted_data.skills:
         candidate.skills = extracted_data.skills
 
     if not candidate.education and extracted_data.education:
         candidate.education = [
-            item.model_dump(exclude_none=True)
-            for item in extracted_data.education
+            item.model_dump(exclude_none=True) for item in extracted_data.education
         ]
 
     if not candidate.certifications and extracted_data.certifications:
         candidate.certifications = [
-            item.model_dump(exclude_none=True)
-            for item in extracted_data.certifications
+            item.model_dump(exclude_none=True) for item in extracted_data.certifications
         ]
 
     # 10. Mark AI extraction as successful.
@@ -192,3 +187,4 @@ def ai_extraction(resume: Resume, candidate: Candidate, db: Session,):
 
     db.commit()
     db.refresh(resume)
+    return resume
