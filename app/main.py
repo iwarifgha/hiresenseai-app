@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from app.database import Base, engine
 from sqlalchemy import text
+from fastapi.middleware.cors import CORSMiddleware
+
 # from app.models import database
 from app.routes.candidate_routes import router as candidate_router
 from app.routes.job_routes import router as job_router
@@ -18,6 +20,17 @@ app = FastAPI(
     version="1.0.0",
     # on_startup=[create_tables]
     # lifespan=lifespan
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",   # Vite default
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
  
