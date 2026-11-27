@@ -7,7 +7,7 @@ from uuid import UUID
 from app.models.database import Job
 from app.models.database import User
 from app.services import ai_service
-from app.services.resume_service import ai_cv_summary
+from app.services.resume_service import summarize_cv_with_ai
 
 from app.models.api.job_model import JobCreateRequest, JobUpdateRequest
 from app.models.database.application_model import Application
@@ -168,7 +168,7 @@ def match_candidate_to_job(
 
     # Extract the CV now when a previous upload left extraction pending or failed.
     if latest_resume.ai_extraction_status != "completed":
-        latest_resume = ai_cv_summary(
+        latest_resume = summarize_cv_with_ai(
             resume=latest_resume,
             candidate=candidate,
             db=db,

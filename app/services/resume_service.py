@@ -14,7 +14,7 @@ from app.models.database import Resume
 # from app.schemas.resume import ResumeResponse
 from app.services.document_service import extract_text
 from app.services.ai_service import extract_candidate_information
-from app.services.image_storage_service import upload_resume, delete_resume
+from app.services.image_storage_service import generate_resume_access_url, upload_resume, delete_resume
 
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
 
@@ -105,6 +105,7 @@ def upload_candidate_resume(
             status_code=502,
             detail="Unable to upload the CV to cloud storage.",
         )
+    
 
     # 7. Save the resume metadata and extracted text.
     resume = Resume(
@@ -112,6 +113,7 @@ def upload_candidate_resume(
         file_url=cloudinary_result["secure_url"],
         cloudinary_public_id=cloudinary_result["public_id"],
         extracted_text=extracted_text,
+        original_filename=Path(file.filename or "resume").name,
         extraction_status="completed",
         ai_extraction_status="pending",
     )
@@ -122,7 +124,7 @@ def upload_candidate_resume(
         db.refresh(resume)
 
         # silently tell gemini to extract and summarise cv
-        resume = ai_cv_summary(resume=resume, candidate=candidate, db=db)
+        resume = summarize_cv_with_ai(resume=resume, candidate=candidate, db=db)
 
     except Exception:
         db.rollback()
@@ -140,8 +142,55 @@ def upload_candidate_resume(
 
     return resume
 
+def get_resume_access_url(resume_id: UUID, db: Session, current_user: User):
+    resume = (
+        db.query(Resume)
+        .join(Candidate, Resume.candidate_id == Candidate.id)
+        .filter(
+            Resume.id == resume_id,
+            Candidate.created_by == current_user.id,
+        )
+        .first()
+    )
 
-def ai_cv_summary(resume: Resume, candidate: Candidate, db: Session) -> Resume:
+    if not resume:
+        raise HTTPException(
+            status_code=404,
+            detail="Resume not found.",
+        )
+
+    if not resume.original_filename:
+        raise HTTPException(
+            status_code=400,
+            detail="Original filename is unavailable for this resume.",
+        )
+
+    file_format = Path(resume.original_filename).suffix.lower().lstrip(".")
+
+    if file_format not in {"pdf", "docx"}:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported resume format.",
+        )
+
+    try:
+        access_url = generate_resume_access_url(
+            public_id=resume.cloudinary_public_id,
+            file_format=file_format,
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to generate a secure CV access link.",
+        )
+
+    return {
+        "url": access_url,
+        "expires_in": 300,
+    }
+
+
+def summarize_cv_with_ai(resume: Resume, candidate: Candidate, db: Session) -> Resume:
 
     # 8. Ask Gemini to extract candidate information.
     try:

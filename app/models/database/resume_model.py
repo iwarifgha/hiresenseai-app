@@ -24,6 +24,8 @@ class Resume(Base):
 
     extraction_status = Column(String(50), default="pending")
 
+    original_filename = Column(String(255), nullable=False)
+
     ai_extraction_status = Column(
         String,
         default="pending",

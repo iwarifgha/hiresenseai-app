@@ -41,3 +41,15 @@ def upload_resume(
         db,
         user
     )
+
+@router.get("/{resume_id}/access")
+def get_resume_access(
+    resume_id: UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return resume_service.get_resume_access_url(
+        resume_id=resume_id,
+        db=db,
+        current_user=user,
+    )

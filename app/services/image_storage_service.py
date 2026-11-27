@@ -1,8 +1,11 @@
 
+import time
+
 import cloudinary
 import cloudinary.uploader
 
 from app.database import settings
+from cloudinary.utils import cloudinary_url, private_download_url
 
 
 def configure_cloudinary():
@@ -55,4 +58,21 @@ def delete_resume(public_id: str):
         public_id,
         resource_type="raw",
         type="authenticated",
+    )
+
+
+
+def generate_resume_access_url(public_id: str, file_format: str) -> str:
+    """Generate a signed URL for an authenticated CV."""
+
+    configure_cloudinary()
+
+    expires_at = int(time.time()) + 300
+
+    return private_download_url(
+        public_id,
+        file_format,
+        resource_type="raw",
+        expires_at=expires_at,
+        attachment=False,
     )

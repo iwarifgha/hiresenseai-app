@@ -1,4 +1,0 @@
-{
-  "email": "john@hiresense.com",
-  "password": "HireSenseTest123!"
-}
