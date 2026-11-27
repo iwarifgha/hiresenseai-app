@@ -3,7 +3,9 @@ from datetime import datetime
 from typing import Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+# from app.models.api.candidate_model import ResumeSummary
 
 
 class ApplicationResponse(BaseModel):
@@ -27,6 +29,10 @@ ReviewStatus = Literal[
     "hired",
 ]
 
+class ResumeSummary(BaseModel):
+    id: UUID
+
+    model_config = ConfigDict(from_attributes=True)
 
 class CandidateSummary(BaseModel):
     id: UUID
@@ -35,6 +41,10 @@ class CandidateSummary(BaseModel):
     phone: Optional[str] = None
     years_of_experience: Optional[int] = None
     skills: list[str] = []
+    resume: Optional[ResumeSummary] = Field(
+            default=None,
+            validation_alias="latest_resume",
+        )
 
     model_config = ConfigDict(from_attributes=True)
 

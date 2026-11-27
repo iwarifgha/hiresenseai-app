@@ -6,7 +6,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.database import get_db, settings
-from app.models.database import User
+from app.schema import User
 
 
 bearer_scheme = HTTPBearer(auto_error=False)

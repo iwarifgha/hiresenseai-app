@@ -4,15 +4,15 @@ from fastapi import HTTPException
 
 from uuid import UUID
 
-from app.models.database import Job
-from app.models.database import User
+from app.schema import Job
+from app.schema import User
 from app.services import ai_service
 from app.services.resume_service import summarize_cv_with_ai
 
-from app.models.api.job_model import JobCreateRequest, JobUpdateRequest
-from app.models.database.application_model import Application
-from app.models.database.candidate_model import Candidate
-from app.models.database.resume_model import Resume
+from app.model.job_model import JobCreateRequest, JobUpdateRequest
+from app.schema.application import Application
+from app.schema.candidate import Candidate
+from app.schema.resume import Resume
 
 
 def create_job(

@@ -1,8 +1,8 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.models.database import User
-from app.models.api.auth_model import RegisterRequest
+from app.schema import User
+from app.model.auth_model import RegisterRequest
 from app.util.security import hash_password, verify_password
 from app.util.token import create_access_token
 

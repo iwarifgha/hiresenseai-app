@@ -6,7 +6,7 @@ from sqlalchemy import pool
 from alembic import context
 
 from app.database import Base, settings
-from app.models import database
+from backend.app import schema
 
 
 

@@ -13,12 +13,12 @@ from uuid import UUID
 
 from app.database import get_db
 
-from app.models.api.resume_model import ResumeResponse
+from app.model.resume_model import ResumeResponse
 
 from app.services import resume_service
 
 from app.util.functions import get_current_user
-from app.models.database.user_model import User
+from app.schema.user import User
 
 router = APIRouter(prefix="/api/v1/resumes", tags=["Resumes"])
 

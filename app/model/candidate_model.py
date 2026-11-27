@@ -38,6 +38,12 @@ class CandidateRequest(BaseModel):
     )
 
 
+class ResumeSummary(BaseModel):
+    id: UUID
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class CandidateResponse(BaseModel):
 
     id: UUID
@@ -57,6 +63,11 @@ class CandidateResponse(BaseModel):
     education: list[dict] = []
 
     certifications: list[dict] = []
+
+    resume: Optional[ResumeSummary] = Field(
+        default=None,
+        validation_alias="latest_resume",
+    )
 
     model_config = ConfigDict(
         from_attributes=True

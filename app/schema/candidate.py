@@ -46,3 +46,13 @@ class Candidate(Base):
     )
 
     applications = relationship("Application", back_populates="candidate")
+
+    @property
+    def latest_resume(self):
+       if not self.resumes:
+        return None
+       
+       return max(
+        self.resumes,
+        key=lambda resume: resume.uploaded_at,
+    )

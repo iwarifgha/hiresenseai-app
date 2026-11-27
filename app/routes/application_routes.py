@@ -1,24 +1,17 @@
 from uuid import UUID
 
-from fastapi import (
-    APIRouter,
-    Depends,
-    HTTPException,
-    Query,
-)
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.util.functions import get_current_user
-
-from app.models.database import User, Job, Candidate, Application
- 
-
-from app.models.api.application_response import (
+from app.model.application_response import (
     ApplicationListItem,
     ApplicationResponse,
     ApplicationReviewUpdate,
 )
+from  app.schema import User
+from app.services import application_service
+from app.util.functions import get_current_user
 
 router = APIRouter(
     prefix="/api/v1/applications",
@@ -41,67 +34,15 @@ def get_job_applications(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    # 1. Verify job ownership.
-    job = db.query(Job).filter(
-        Job.id == job_id,
-        Job.created_by == current_user.id,
-    ).first()
-
-    if not job:
-        raise HTTPException(
-            status_code=404,
-            detail="Job not found.",
-        )
-
-    # 2. Build the application query.
-    query = (
-        db.query(Application)
-        .join(Candidate, Application.candidate_id == Candidate.id)
-        .filter(Application.job_id == job_id)
-    )
-
-    # 3. Apply review status filter.
-    if review_status:
-        allowed_statuses = {
-            "pending",
-            "reviewing",
-            "shortlisted",
-            "rejected",
-            "hired",
-        }
-
-        if review_status not in allowed_statuses:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid review status.",
-            )
-
-        query = query.filter(
-            Application.review_status == review_status
-        )
-
-    # 4. Apply minimum match score.
-    if min_score is not None:
-        query = query.filter(
-            Application.match_score >= min_score
-        )
-
-    # 5. Search candidate name or email.
-    if search_query:
-        search_term = f"%{search_query}%"
-
-        query = query.filter(
-            Candidate.full_name.ilike(search_term)
-            | Candidate.email.ilike(search_term)
-        )
-
-    # 6. Return paginated results.
-    return (
-        query
-        .order_by(Application.match_score.desc())
-        .offset(skip)
-        .limit(limit)
-        .all()
+    return application_service.get_job_applications(
+        db=db,
+        job_id=job_id,
+        user_id=current_user.id,
+        skip=skip,
+        limit=limit,
+        review_status=review_status,
+        min_score=min_score,
+        search_query=search_query,
     )
 
 
@@ -115,25 +56,11 @@ def get_application(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    application = (
-        db.query(Application)
-        .join(Job, Application.job_id == Job.id)
-        .join(Candidate, Application.candidate_id == Candidate.id)
-        .filter(
-            Application.id == application_id,
-            Job.created_by == current_user.id,
-            Candidate.created_by == current_user.id,
-        )
-        .first()
+    return application_service.get_application(
+        db=db,
+        application_id=application_id,
+        user_id=current_user.id,
     )
-
-    if not application:
-        raise HTTPException(
-            status_code=404,
-            detail="Application not found.",
-        )
-
-    return application
 
 
 # UPDATE APPLICATION REVIEW STATUS
@@ -147,25 +74,9 @@ def update_application_review(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    application = (
-        db.query(Application)
-        .join(Job, Application.job_id == Job.id)
-        .filter(
-            Application.id == application_id,
-            Job.created_by == current_user.id,
-        )
-        .first()
+    return application_service.update_application_review(
+        db=db,
+        application_id=application_id,
+        review_data=review_data,
+        user_id=current_user.id,
     )
-
-    if not application:
-        raise HTTPException(
-            status_code=404,
-            detail="Application not found.",
-        )
-
-    application.review_status = review_data.review_status
-
-    db.commit()
-    db.refresh(application)
-
-    return application

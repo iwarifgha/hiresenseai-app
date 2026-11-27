@@ -1,11 +1,11 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import desc, or_
 from fastapi import HTTPException
 
 from uuid import UUID
 
-from app.models.database import Candidate
-from app.models.api.candidate_model import CandidateRequest
+from app.schema import Candidate
+from app.model.candidate_model import CandidateRequest
 
 
 def create_candidate(
@@ -34,7 +34,7 @@ def search_candidates(
     limit = min(max(limit, 1), 100)
     skip = max(skip, 0)
 
-    candidates = db.query(Candidate).filter(Candidate.created_by == user_id)
+    candidates = db.query(Candidate).options(selectinload(Candidate.resumes)).filter(Candidate.created_by == user_id)
 
     if query:
 

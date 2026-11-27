@@ -4,9 +4,9 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.util.functions import get_current_user
 
-from app.models.database import User
+from  app.schema import User
 
-from app.models.api.dashboard_response import DashboardResponse
+from app.model.dashboard_response import DashboardResponse
 from app.services.dashboard_service import get_dashboard_data
 
 

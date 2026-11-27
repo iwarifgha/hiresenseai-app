@@ -2,8 +2,8 @@ from google import genai
 from google.genai import types
 
 from app.database import settings
-from app.models.api.ai_response_model import CVExtractionResult
-from app.models.api.match_response import MatchResponse
+from app.model.ai_response_model import CVExtractionResult
+from app.model.match_response import MatchResponse
 
 
 from openai import OpenAI, APIStatusError

@@ -7,9 +7,9 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
-from app.models.database import User
-from app.models.database import Candidate
-from app.models.database import Resume
+from  app.schema import User
+from  app.schema import Candidate
+from  app.schema import Resume
 
 # from app.schemas.resume import ResumeResponse
 from app.services.document_service import extract_text

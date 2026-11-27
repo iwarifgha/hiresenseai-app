@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
-from app.models.database import Job, Candidate, Application
+from  app.schema import Job, Candidate, Application
  
 
 
