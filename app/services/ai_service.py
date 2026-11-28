@@ -1,5 +1,3 @@
-from google import genai
-from google.genai import types
 
 from app.database import settings
 from app.model.ai_response_model import CVExtractionResult
