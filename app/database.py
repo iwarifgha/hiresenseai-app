@@ -13,10 +13,7 @@ class DatabaseSettings(BaseSettings):
     cloudinary_cloud_name: str | None = None
     cloudinary_api_key: str | None = None
     cloudinary_api_secret: str | None = None
-    gemini_api_key: str
-    gemini_model: str
     openrouter_api_key: str
-
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore"

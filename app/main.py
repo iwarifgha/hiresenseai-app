@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI
 from app.database import Base, engine
 from sqlalchemy import text
@@ -22,12 +24,20 @@ app = FastAPI(
     # lifespan=lifespan
 )
 
+
+frontend_url = os.getenv("FRONTEND_URL")
+
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+if frontend_url:
+    allowed_origins.append(frontend_url)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",   # Vite default
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -64,8 +74,8 @@ def health_check():
             "database": database_name
         }
 
-    except Exception as error:
-        return {
-            "status": "unhealthy",
-            "error": str(error)
-        }
+    except Exception:
+         return {
+        "status": "unhealthy",
+        "database": "unavailable"
+    }
