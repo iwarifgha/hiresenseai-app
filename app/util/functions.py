@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db, settings
 from app.schema import User
+from app.util.const import INVALID_EXPIRED_TOKEN
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -49,7 +50,7 @@ def get_current_user(
     except (jwt.InvalidTokenError, ValueError, TypeError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired authentication token",
+            detail=INVALID_EXPIRED_TOKEN,
             headers={"WWW-Authenticate": "Bearer"},
         )
 

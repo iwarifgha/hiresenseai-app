@@ -1,0 +1,1 @@
+INVALID_EXPIRED_TOKEN = "Invalid or expired authentication token"
