@@ -1,7 +1,9 @@
-from app.schema.user import User
-from app.schema.job import Job
-from app.schema.candidate import Candidate
-from app.schema.resume import Resume
-from app.schema.application import Application
+"""Compatibility exports for ORM models now owned by feature modules."""
 
-#SQLAlchemy needs to know about our models before it can create their tables. so we init.
+from app.modules.auth.schema import User
+from app.modules.application.schema import Application
+from app.modules.candidate.schema import Candidate
+from app.modules.job.schema import Job
+from app.modules.resume.schema import Resume
+
+__all__ = ["User", "Application", "Candidate", "Job", "Resume"]

@@ -5,17 +5,16 @@ from sqlalchemy import pool
 
 from alembic import context
 
-from app.database import Base, settings
-from app import schema
-
-
-
-
+from app.database.database import Base, settings
+from app.modules.auth import schema as auth_schema
+from app.modules.candidate import schema as candidate_schema
+from app.modules.job import schema as job_schema
+from app.modules.resume import schema as resume_schema
+from app.modules.application import schema as application_schema
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-
 
 
 # Interpret the config file for Python logging.
@@ -79,9 +78,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

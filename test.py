@@ -1,5 +1,4 @@
-from app.services.ai_service import extract_candidate_information
-
+from app.core.ai_service import extract_candidate_information
 
 sample_cv = """
 JOHN DOE
@@ -34,5 +33,3 @@ print("===================")
 
 
 print(result.model_dump_json(indent=2))
-
-
